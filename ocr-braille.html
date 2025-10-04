@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>OCR to Braille + Speech</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      text-align: center;
+    }
+    #output, #braille {
+      margin-top: 20px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #f9f9f9;
+    }
+    .braille {
+      font-size: 2em;
+      letter-spacing: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>OCR → Braille → Speech</h1>
+  <input type="file" accept="image/*" capture="camera" id="imageInput"><br><br>
+  <button onclick="startOCR()">Process Image</button>
+<div id="output"><strong>Extracted Text:</strong> <span id="textResult"></span></div>
+  <div id="braille"><strong>Braille:</strong> <span id="brailleResult" class="braille"></span></div>
+
+  <script>
+    const brailleMap = {
+      "a": "⠁", "b": "⠃", "c": "⠉", "d": "⠙", "e": "⠑",
+      "f": "⠋", "g": "⠛", "h": "⠓", "i": "⠊", "j": "⠚",
+      "k": "⠅", "l": "⠇", "m": "⠍", "n": "⠝", "o": "⠕",
+      "p": "⠏", "q": "⠟", "r": "⠗", "s": "⠎", "t": "⠞",
+      "u": "⠥", "v": "⠧", "w": "⠺", "x": "⠭", "y": "⠽", "z": "⠵",
+      " ": " ", ".": "⠲", ",": "⠂", "?": "⠦", "!": "⠖",
+      "0": "⠴", "1": "⠂", "2": "⠆", "3": "⠒", "4": "⠲",
+      "5": "⠢", "6": "⠖", "7": "⠶", "8": "⠦", "9": "⠔"
+    };
+
+    function textToBraille(text) {
+      return text.toLowerCase().split("").map(ch => brailleMap[ch] || ch).join("");
+    }
+
+    async function startOCR() {
+      const fileInput = document.getElementById("imageInput");
+      if (!fileInput.files[0]) {
+        alert("Please upload or capture an image first!");
+        return;
+      }
+
+      const { data: { text } } = await Tesseract.recognize(
+        fileInput.files[0],
+        'eng',
+        { logger: m => console.log(m) }
+      );
+document.getElementById("textResult").innerText = text.trim();
+      const braille = textToBraille(text);
+      document.getElementById("brailleResult").innerText = braille;
+
+      // Speak it aloud
+      const utterance = new SpeechSynthesisUtterance(text);
+      speechSynthesis.speak(utterance);
+    }
+  </script>
+</body>
+</html>
